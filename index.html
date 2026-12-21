@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jana's 18th birthday</title>
+<meta name="claude:search" content="A page-by-page birthday keepsake with a pink lily theme, like a story you flip through with arrows. It has polaroid photo pages with handwritten notes and video memory spots, an envelope that opens to a letter, a lily that blooms into a branching tree of photo circles, and a finale with flashing photos. Similar to a Spotify Wrapped story or a digital scrapbook.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Pinyon+Script&family=Quicksand:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Design plan: one pink lily world. A horizontal snap deck of full-screen pages.
+   Polaroids and handwritten notes carry the memories; script type carries the love. */
+:root{
+  --blush:#fff3f7; --petal:#f9c9db; --rose:#d94a82; --deep:#b12a64; --wine:#5a1d3c; --leaf:#6f9d7e; --paper:#fffdfb;
+  --script:'Pinyon Script','Snell Roundhand',cursive;
+  --serif:'Cormorant Garamond',Georgia,serif;
+  --hand:'Caveat','Segoe Print',cursive;
+  --body:'Quicksand',system-ui,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--blush);color:var(--wine);font-family:var(--body);overflow:hidden;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--rose);outline-offset:3px}
+p{margin:0}
+
+/* backdrop */
+#petals{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.wash{position:fixed;inset:0;opacity:0;transition:opacity 1.2s ease;z-index:0}
+.wash.on{opacity:1}
+.wash.soft{background:radial-gradient(120% 80% at 15% 0%,#ffe0ec 0%,transparent 60%),radial-gradient(100% 80% at 100% 100%,#fbd0e1 0%,transparent 55%),#fff3f7}
+.wash.dusk{background:radial-gradient(110% 80% at 85% 0%,#eec3d5 0%,transparent 60%),radial-gradient(100% 90% at 0% 100%,#e2a6c1 0%,transparent 60%),#f8e2ea}
+.wash.glow{background:radial-gradient(90% 70% at 50% 35%,#ffdce9 0%,transparent 70%),radial-gradient(100% 80% at 0% 100%,#f9b4cd 0%,transparent 60%),#ffeef4}
+.wash.finale{background:radial-gradient(80% 70% at 50% 45%,#ffeef4 0%,transparent 70%),radial-gradient(120% 100% at 50% 100%,#f7a9c6 0%,transparent 70%),#ffd3e2}
+
+/* progress + nav */
+.top{position:fixed;top:0;left:0;right:0;z-index:20;display:flex;gap:6px;padding:8px 14px 0}
+.seg{flex:1;height:18px;padding:7px 0;border:0;background:none}
+.seg b{display:block;height:4px;border-radius:4px;background:rgba(90,29,60,.14);overflow:hidden}
+.seg i{display:block;height:100%;background:var(--rose);transform:scaleX(0);transform-origin:left;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.seg.done i{transform:scaleX(1)}
+.nav{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:20;display:flex;align-items:center;gap:14px;padding:6px;border-radius:99px;background:rgba(255,253,251,.88);backdrop-filter:blur(8px);box-shadow:0 10px 30px -12px rgba(90,29,60,.45),0 0 0 1px rgba(217,74,130,.18)}
+.nav button{width:46px;height:46px;border-radius:50%;border:0;background:var(--rose);color:#fff;display:grid;place-items:center;transition:transform .2s,background .2s}
+.nav button:hover:not(:disabled){transform:scale(1.08);background:var(--deep)}
+.nav button:disabled{background:#efc3d3;cursor:default}
+.nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#count{min-width:48px;text-align:center;font:700 13px var(--body);letter-spacing:.12em;color:var(--deep)}
+
+/* deck */
+.deck{position:fixed;inset:0;z-index:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.deck::-webkit-scrollbar{display:none}
+.slide{position:relative;flex:0 0 100%;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:44px clamp(14px,4vw,56px) 84px}
+.inner{position:relative;z-index:1;margin:auto 0;width:min(1120px,100%)}
+.decos{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.deco{position:absolute;width:var(--s,240px);height:var(--s,240px);opacity:.55;animation:spin 90s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* entrance motion: hidden only until the page is reached */
+.slide:not(.in) :is(.rise,.drop,.ltr){opacity:0}
+.slide.in .rise{animation:rise .9s cubic-bezier(.2,.8,.2,1) backwards;animation-delay:var(--d,0s)}
+.slide.in .drop{animation:drop 1s cubic-bezier(.2,1.15,.3,1) backwards;animation-delay:var(--d,0s)}
+.slide.in .ltr{animation:ltr .9s cubic-bezier(.2,.9,.2,1) backwards;animation-delay:calc(.25s + var(--i) * .06s)}
+@keyframes rise{from{opacity:0;transform:translateY(26px)}}
+@keyframes drop{from{opacity:0;transform:translateY(-70px) rotate(calc(var(--r) * 3))}}
+@keyframes ltr{from{opacity:0;transform:translateY(34px) rotate(7deg);filter:blur(6px)}}
+
+/* shared type */
+.eyebrow{font:700 12px var(--body);letter-spacing:.28em;text-transform:uppercase;color:var(--deep)}
+.head{text-align:center}
+.head h2{font:italic 600 clamp(34px,min(6vw,7.4vh),72px)/1.02 var(--serif);margin:4px 0 0;text-wrap:balance}
+.head .sub{font:500 clamp(22px,2.4vw,28px)/1.1 var(--hand);margin-top:4px;color:var(--deep)}
+.rule{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:4px}
+.rule::before,.rule::after{content:"";flex:0 0 72px;height:1px;background:rgba(217,74,130,.55)}
+.rule svg{width:24px;height:24px}
+.hint{font:500 24px/1 var(--hand);color:var(--deep);text-align:center;animation:nudge 2.4s ease-in-out infinite}
+@keyframes nudge{50%{transform:translateY(-4px)}}
+
+/* media + placeholders */
+.media{position:relative;overflow:hidden;background:#fbe0ea}
+.media img,.media video{display:block;width:100%;height:100%;object-fit:cover}
+.ph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:12px;text-align:center;background:repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 10px,transparent 10px 20px),linear-gradient(150deg,#fde5ee,#f4aac6);color:#8a2a58;font:700 11px/1.25 var(--body);letter-spacing:.12em;text-transform:uppercase}
+.media[data-pickable] .ph{cursor:pointer}
+.ph .ico{width:34px;height:34px}
+.ph small{font:500 12px/1.3 var(--body);letter-spacing:0;text-transform:none}
+.ph em{font:500 18px/1 var(--hand);letter-spacing:0;text-transform:none;opacity:.8}
+.ph.compact{gap:2px;padding:4px}
+.ph.compact svg{width:42%;height:auto;aspect-ratio:1}
+.ph.compact b{font:700 clamp(10px,1.4vw,15px) var(--body);letter-spacing:.08em}
+.play{width:54px;height:54px;border-radius:50%;background:var(--rose);display:grid;place-items:center;box-shadow:0 8px 20px -6px rgba(177,42,100,.7)}
+.play svg{width:22px;height:22px;fill:#fff;margin-left:3px}
+
+/* polaroid */
+.polaroid{--r:-3deg;position:relative;margin:0;width:var(--pw,210px);background:var(--paper);padding:10px 10px 0;border-radius:3px;box-shadow:0 1px 2px rgba(90,29,60,.18),0 16px 30px -12px rgba(90,29,60,.4);transform:rotate(var(--r));transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.polaroid:hover{transform:rotate(0) scale(1.04)}
+.polaroid::before{content:"";position:absolute;top:-11px;left:50%;width:72px;height:22px;background:rgba(249,201,219,.8);box-shadow:0 1px 2px rgba(0,0,0,.08);transform:translateX(-50%) rotate(-3deg);z-index:2}
+.polaroid .media{aspect-ratio:1}
+.polaroid figcaption{min-height:1.9em;padding:8px 4px 10px;text-align:center;font:500 23px/1.05 var(--hand)}
+
+/* memory pages */
+.chap{display:flex;flex-direction:column;gap:clamp(12px,2.6vh,24px)}
+.mem{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:34px;align-items:center}
+.chap .polaroid{--pw:clamp(142px,21vh,214px)}
+.pairs{display:flex;flex-direction:column;gap:clamp(18px,3.4vh,30px)}
+.pair{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:center}
+.pair.flip{grid-template-columns:minmax(0,1fr) auto}
+.pair.flip .polaroid{order:2}
+.note{position:relative;padding:18px 22px;border-radius:14px;background:rgba(255,253,251,.85);box-shadow:0 12px 26px -16px rgba(90,29,60,.5),0 0 0 1px rgba(217,74,130,.2);font:500 25px/1.22 var(--hand)}
+.note .pin{position:absolute;top:-14px;right:14px;width:34px;height:34px;transform:rotate(14deg)}
+.vcard{overflow:hidden;border-radius:18px;background:var(--paper);box-shadow:0 18px 36px -18px rgba(90,29,60,.55),0 0 0 1px rgba(217,74,130,.22)}
+.vhead{display:flex;align-items:center;gap:10px;padding:12px 16px;background:linear-gradient(90deg,#c43a70,#dc5688);color:#fff}
+.vhead .tag{flex:none;padding:3px 9px;border:1px solid rgba(255,255,255,.75);border-radius:99px;font:700 11px var(--body);letter-spacing:.2em;text-transform:uppercase}
+.vhead h3{margin:0;font:italic 600 clamp(20px,2.2vw,25px)/1.1 var(--serif)}
+.vmedia{aspect-ratio:16/9;background:#2a0f1d}
+.vcard .vmedia .ph{background:repeating-linear-gradient(135deg,rgba(255,255,255,.3) 0 10px,transparent 10px 20px),linear-gradient(150deg,#fde5ee,#f4aac6)}
+.vcap{padding:10px 16px 14px;font:500 22px/1.1 var(--hand);color:var(--deep)}
+
+/* intro */
+.intro{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(8px,3vw,40px);text-align:center}
+.big18{position:absolute;inset:-10% 0;display:grid;place-items:center;pointer-events:none;overflow:hidden;z-index:-1}
+.big18 span{font:600 clamp(260px,44vw,520px)/.8 var(--serif);color:transparent;-webkit-text-stroke:2px rgba(217,74,130,.22);animation:pop 2.4s cubic-bezier(.2,.9,.2,1) backwards}
+@keyframes pop{from{opacity:0;transform:scale(.7)}}
+.title{margin:0;font:400 clamp(54px,9vw,124px)/.95 var(--script);color:var(--deep)}
+.title .ln{display:block}
+.title .ltr{display:inline-block;white-space:pre}
+.to{margin-top:14px;font:500 clamp(24px,3vw,34px) var(--hand)}
+.name{display:inline-block;font:400 clamp(70px,11vw,150px)/1 var(--script);color:var(--rose)}
+.ul{display:block;width:100%;height:18px;margin-top:-6px;overflow:visible}
+.ul path{fill:none;stroke:var(--petal);stroke-width:5;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:0}
+.slide:not(.in) .ul path{stroke-dashoffset:1}
+.slide.in .ul path{animation:draw 1.2s ease 1.8s backwards}
+@keyframes draw{from{stroke-dashoffset:1}}
+.sign{margin-top:18px;font:700 clamp(30px,3.6vw,42px)/1 var(--hand);color:var(--deep)}
+.intro .polaroid{--pw:clamp(130px,17vw,220px)}
+.intro-hint{margin-top:26px}
+
+/* letter */
+.env-wrap{position:relative;width:min(330px,80vw);aspect-ratio:3/2;margin:96px auto 20px}
+.env{position:absolute;inset:0;width:100%;padding:0;border:0;background:none;perspective:900px;filter:drop-shadow(0 22px 22px rgba(90,29,60,.3));transition:transform .4s}
+.env:hover{transform:translateY(-4px) rotate(-1deg)}
+.env>*{position:absolute;display:block}
+.env .back{inset:0;background:#e58aad;border-radius:8px}
+.env .paper{left:7%;right:7%;top:9%;height:80%;z-index:2;background:var(--paper);border-radius:4px;padding:12px 14px;text-align:left;font:500 24px/1 var(--hand);color:var(--deep);box-shadow:0 -2px 8px rgba(90,29,60,.12);transition:transform .9s .5s cubic-bezier(.3,.9,.3,1)}
+.env .front{inset:0;width:100%;height:100%;z-index:3;border-radius:8px}
+.env .flap{left:0;top:0;width:100%;height:55%;z-index:4;transform-origin:top center;transition:transform .6s ease,z-index 0s .3s}
+.env .flap svg{display:block;width:100%;height:100%}
+.env .seal{left:50%;top:55%;width:54px;height:54px;z-index:5;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 30%,#ef6f9f,#a8245a);box-shadow:0 4px 10px rgba(90,29,60,.4);display:grid;place-items:center;transition:opacity .3s,transform .4s}
+.env .seal svg{width:36px;height:36px}
+.env.open .flap{transform:rotateX(180deg);z-index:1}
+.env.open .paper{transform:translateY(-58%)}
+.env.open .seal{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+.overlay{position:absolute;inset:0;z-index:30;display:grid;place-items:center;padding:56px 14px 90px;background:rgba(90,29,60,.5);backdrop-filter:blur(5px);opacity:0;pointer-events:none;transition:opacity .4s}
+.overlay.show{opacity:1;pointer-events:auto}
+.sheet{width:min(580px,100%);max-height:100%;overflow:auto;padding:28px 32px 30px 44px;background:var(--paper);border-radius:6px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);font:500 26px/34px var(--hand);background-image:linear-gradient(90deg,transparent 30px,rgba(217,74,130,.45) 30px 32px,transparent 32px),repeating-linear-gradient(transparent 0 33px,rgba(217,74,130,.16) 33px 34px);transform:translateY(60px) scale(.6) rotate(-3deg);transition:transform .7s cubic-bezier(.2,1.1,.3,1)}
+.overlay.show .sheet{transform:none}
+.sheet p+p{margin-top:34px}
+.sheet .greet{font-size:34px;color:var(--deep)}
+.sheet .signoff{font-size:36px;font-weight:700;color:var(--deep);text-align:right}
+.x{position:absolute;top:70px;right:max(14px,calc(50% - 300px));width:40px;height:40px;border:0;border-radius:50%;background:var(--paper);font:700 20px var(--body);color:var(--deep);box-shadow:0 6px 14px rgba(0,0,0,.25)}
+
+/* garden */
+.gwrap{display:flex;flex-direction:column;align-items:center;gap:6px}
+.gfoot{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 16px;min-height:34px}
+.gwrap .head h2{font-size:clamp(34px,4.6vw,54px)}
+.garden{position:relative;width:var(--gw);aspect-ratio:var(--ga)}
+.garden.land{--ga:100/70;--gw:min(100%,calc((100dvh - 272px) * 1.4286))}
+.garden.port{--ga:70/90;--gw:min(100%,calc((100dvh - 272px) * .7778))}
+.branches{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.branch{fill:none;stroke:#79a487;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0;transition:stroke-dashoffset .8s ease var(--d),opacity 0s linear var(--d)}
+.bloomed .branch{stroke-dashoffset:0;opacity:1}
+.node{position:absolute;aspect-ratio:1;padding:0;border:0;border-radius:50%;background:#fff;overflow:hidden;transform:translate(-50%,-50%) scale(0);pointer-events:none;box-shadow:0 0 0 3px #fff,0 0 0 5px var(--petal),0 12px 22px -8px rgba(90,29,60,.5);transition:transform .7s cubic-bezier(.3,1.5,.5,1) var(--d)}
+.node .media{width:100%;height:100%}
+.bloomed .node{transform:translate(-50%,-50%) scale(1);pointer-events:auto}
+.settled .node{transition:transform .3s;transition-delay:0s}
+.settled .node:hover{transform:translate(-50%,-50%) scale(1.12);z-index:3}
+.rootglow{position:absolute;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,200,222,.95),transparent 68%);opacity:0;transition:opacity 1.2s .6s;pointer-events:none}
+.bloomed .rootglow{opacity:1}
+.lily{position:absolute;left:50%;top:50%;height:94%;aspect-ratio:300/420;transform:translate(-50%,-50%);cursor:pointer;z-index:4}
+.lily.png{aspect-ratio:1;height:70%}
+.lily-in{position:absolute;inset:0;will-change:transform}
+.sway{position:absolute;inset:0;transform-origin:50% 100%;animation:sway 3.4s ease-in-out infinite}
+@keyframes sway{50%{transform:rotate(2.2deg)}}
+.lily.opening .sway,.bloomed .sway{animation:none}
+.lily-svg,.lily-png{display:block;width:100%;height:100%;overflow:visible}
+.lily-png{object-fit:contain}
+.stem{transition:opacity .8s}
+.bloomed .stem{opacity:0}
+.pulse{position:absolute;left:50%;top:40.5%;width:44%;aspect-ratio:1;border-radius:50%;border:2px solid rgba(217,74,130,.6);transform:translate(-50%,-50%);animation:ring 2.2s ease-out infinite;pointer-events:none}
+@keyframes ring{from{opacity:.9;transform:translate(-50%,-50%) scale(.6)}to{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+.lily.opening .pulse,.bloomed .pulse{display:none}
+.bloomed .lily{pointer-events:none}
+.link{border:0;background:none;padding:6px 10px;font:700 12px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--deep);text-decoration:underline;text-underline-offset:4px}
+.lb-body{display:grid;place-items:center}
+.polaroid.big{--pw:min(430px,78vw);--r:-2deg}
+.polaroid.big figcaption{font-size:28px}
+
+/* finale */
+.flash{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);pointer-events:none}
+.tile{opacity:0;will-change:opacity,transform;transition:opacity .5s ease,transform 1.6s ease;-webkit-mask-image:radial-gradient(closest-side,#000 55%,transparent 100%);mask-image:radial-gradient(closest-side,#000 55%,transparent 100%)}
+.tile.on{opacity:.3;transform:scale(1.04)}
+.tile .media,.tile .ph{width:100%;height:100%}
+.finale{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.love{margin:0;font:400 clamp(80px,min(19vw,25vh),240px)/.95 var(--script);color:var(--deep);text-shadow:0 6px 50px rgba(255,255,255,.9)}
+/* the entrance (rise) plays first, then the heartbeat starts. Before, "rise" overrode the beat so it never played. */
+.slide.in .love{animation:rise .9s cubic-bezier(.2,.8,.2,1) var(--d,0s) backwards,beat 2.2s ease-in-out 1.4s infinite}
+@keyframes beat{50%{transform:scale(1.035)}}
+.hb{font:italic 600 clamp(28px,4.4vw,54px)/1.1 var(--serif);text-wrap:balance}
+.hb b{font:400 1.3em var(--script);color:var(--deep)}
+.finale .sign{margin-top:14px}
+.again{margin-top:22px;padding:10px 22px;border:2px solid var(--deep);border-radius:99px;background:rgba(255,253,251,.7);font:700 12px var(--body);letter-spacing:.18em;text-transform:uppercase;color:var(--deep)}
+.again:hover{background:var(--deep);color:#fff}
+
+/* music button (sits in the arrow bar, after the next arrow) */
+.musicbtn[hidden]{display:none}
+.nav .musicbtn{width:40px;height:40px;background:transparent;color:var(--deep);box-shadow:inset 0 0 0 2px rgba(217,74,130,.4)}
+.nav .musicbtn:hover:not(:disabled){background:var(--rose);color:#fff}
+.nav .musicbtn svg{width:20px;height:20px;stroke-width:2.2}
+.nav .musicbtn.bad{color:#d03a3a;box-shadow:inset 0 0 0 2px #d03a3a}
+
+@media (max-width:860px){
+  .mem{grid-template-columns:1fr;gap:28px}
+  .pairs{gap:26px}
+  .intro{grid-template-columns:1fr 1fr;grid-template-areas:"t t" "l r";gap:26px 8px}
+  .intro-text{grid-area:t}
+  .intro .l{grid-area:l;justify-self:center}
+  .intro .r{grid-area:r;justify-self:center}
+  .intro .polaroid{--pw:min(42vw,170px)}
+  .intro .polaroid figcaption{font-size:19px}
+}
+@media (max-width:520px){
+  .pair,.pair.flip{grid-template-columns:auto minmax(0,1fr);gap:14px}
+  .pair.flip .polaroid{order:0}
+  .chap .polaroid{--pw:138px}
+  .polaroid .ph em{display:none}
+  .polaroid .ph .ico{width:26px;height:26px}
+  .polaroid .ph small{font-size:11px}
+  .polaroid figcaption{font-size:19px}
+  .note{font-size:21px;padding:16px 16px}
+  .top{padding:6px 10px 0}
+  .sheet{font-size:23px;padding:22px 20px 24px 40px}
+}
+@media (max-aspect-ratio:1/1){
+  .flash{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="gP" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="-98">
+      <stop offset="0" stop-color="#b8205f"/><stop offset=".4" stop-color="#ee6a9d"/><stop offset="1" stop-color="#fde6ef"/>
+    </linearGradient>
+    <symbol id="lily-mini" viewBox="-100 -100 200 200">
+      <g fill="url(#gP)">
+        <path d="M0 0C-17-20-22-62 0-98C22-62 17-20 0 0Z"/>
+        <path d="M0 0C-17-20-22-62 0-98C22-62 17-20 0 0Z" transform="rotate(60)"/>
+        <path d="M0 0C-17-20-22-62 0-98C22-62 17-20 0 0Z" transform="rotate(120)"/>
+        <path d="M0 0C-17-20-22-62 0-98C22-62 17-20 0 0Z" transform="rotate(180)"/>
+        <path d="M0 0C-17-20-22-62 0-98C22-62 17-20 0 0Z" transform="rotate(240)"/>
+        <path d="M0 0C-17-20-22-62 0-98C22-62 17-20 0 0Z" transform="rotate(300)"/>
+      </g>
+      <g stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round">
+        <path d="M0-10V-72"/><path d="M0-10V-72" transform="rotate(60)"/><path d="M0-10V-72" transform="rotate(120)"/>
+        <path d="M0-10V-72" transform="rotate(180)"/><path d="M0-10V-72" transform="rotate(240)"/><path d="M0-10V-72" transform="rotate(300)"/>
+      </g>
+      <g fill="#b8521f">
+        <ellipse cx="0" cy="-42" rx="4" ry="9"/><ellipse cx="36" cy="-21" rx="4" ry="9" transform="rotate(60 36 -21)"/><ellipse cx="36" cy="21" rx="4" ry="9" transform="rotate(120 36 21)"/>
+        <ellipse cx="0" cy="42" rx="4" ry="9"/><ellipse cx="-36" cy="21" rx="4" ry="9" transform="rotate(60 -36 21)"/><ellipse cx="-36" cy="-21" rx="4" ry="9" transform="rotate(120 -36 -21)"/>
+      </g>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="wash soft on" data-mood="soft"></div>
+<div class="wash dusk" data-mood="dusk"></div>
+<div class="wash glow" data-mood="glow"></div>
+<div class="wash finale" data-mood="finale"></div>
+<canvas id="petals" aria-hidden="true"></canvas>
+
+<div class="top" id="top" role="tablist" aria-label="Pages"></div>
+<main class="deck" id="deck"></main>
+<nav class="nav" aria-label="Page arrows">
+  <button id="prev" type="button" aria-label="Previous page"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <span id="count" aria-live="polite">1 / 7</span>
+  <button id="next" type="button" aria-label="Next page"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="musicbtn" id="music" type="button" aria-label="Turn the music on"></button>
+</nav>
+<input type="file" id="picker" hidden>
+<audio id="bgm" loop preload="auto"></audio>
+
+<script>
+/* =====================================================================
+   EDIT ME. Everything you will want to change is in SITE below.
+
+   - Photos / videos: src is "" so a labelled placeholder shows. To use a
+     real one, put the file in a folder next to this page and write its
+     path, for example  src: "photos/first-day.jpg"  or  src: "videos/us.mp4".
+     (Use .jpg .png .webp for photos and .mp4 for videos.)
+   - Messages: change the text fields. Straight quotes only.
+   - While you build it, you can also click any placeholder that says
+     "tap to preview a file" to try a photo from your device. That preview
+     is not saved; the paths below are what stay.
+   ===================================================================== */
+const SITE = {
+  music: "YG.mp3",
+
+  intro: {
+    title: ["Happy 18th", "Birthday"],
+    to: "to my sweetest girl",
+    name: "Jana",
+    sign: "Your dearest, Ely",
+    photos: [
+      { src: "JANANA/IMG_3442.jpg", label: "Photo of Jana 1", caption: "So pretty!" },
+      { src: "JANANA/IMG_3444.png", label: "Photo of Jana 2", caption: "So cute!" }
+    ]
+  },
+
+  chapters: [
+    { id: "start", eyebrow: "Chapter one", header: "Where it all began", sub: "back when we were just 'friends'",
+      moments: [
+        { src: "JANANA/IMG_0757.JPG", label: "Photo 1 · the first photo of us", caption: "First Photobooth", text: "Back to when things are like a mess, you helped me pick it up and made me a better person, you were already a special person who meant a lot to me." },
+        { src: "JANANA/IMG_0342.JPG", label: "Photo 2 · early days as friends", caption: "So Sweet!", text: "As time passed by and we got closer, I realized how much you mean to me, and really want to know more about you, I wanted to know the real YOU" }
+      ],
+      video: { src: "JANANA/AQN_NPAK7sHzbRqcMWThYAhXX9cDQAfLgQaaWyIrYQE5bZhxB45FzkuvtItDyc6CX4-nO5asQeh78hjAw97InDPRKfLqO_DPeerisOVPZg.mp4", header: "Our first memory on video", label: "Video 1 · Oh noo!!!", caption: "Caught in 4k!!!" } },
+
+    { id: "hard", eyebrow: "Chapter two", header: "Loving and care", sub: "as we built a bridge to each other",
+      moments: [
+        { src: "JANANA/IMG_3297.JPG", label: "Photo 3 · a tough time together", caption: "Recognition Pic!", text: "Throughout the ups and downs, you were always there for me, supporting me and making me feel loved. And I keep on loving you more and more every day." },
+        { src: "JANANA/IMG_7834.JPG", label: "Photo 4 · you were there", caption: "Cuties", text: "Like Bonnie and Clyde (w/o the crimes), we were always watching out for each other. You are always the one I can count on and trust." }
+      ],
+      video: { src: "JANANA/AQOrlCAZ-51iztqPAfM7C5gtXbtx4QTBMWXybAE8l-yuwRAI-oztQm_8A2PpMjOzb0kNuri43fvCbcDTILbwcGKAcyL4dvFhGXCy4o6nxw.mp4", header: "One of the few photobooths", label: "Video 2 · a clip from a hard time", caption: "Our first date photobooth" } },
+
+    { id: "today", eyebrow: "Chapter three", header: "Us, today", sub: "and look how far we have come",
+      moments: [
+        { src: "JANANA/ofm 2026-11-09 0719142954DA8955CC.JPG", label: "Photo 5 · us lately", caption: "The art, and the artist", text: "Love isn't just a feeling, it's a choice we make every day. And everyday I choose you." },
+        { src: "JANANA/IMG_4118.JPG", label: "Photo 6 · how we are now", caption: "The cutiebears", text: "We have come so far together, and there's so much more ahead of us. I'm proud of you for being the most loving, caring and brave girl I know." }
+      ],
+      video: { src: "JANANA/IMG_3430.mov", header: "Happy Birthday!", label: "Video 3 · a clip from recently", caption: "A special day for you" } }
+  ],
+
+  letter: {
+    eyebrow: "Chapter four", header: "My message to you", sub: "open it when you are ready",
+    peek: "For Jana",
+    greeting: "My dearest Jana,",
+    paragraphs: [
+      "Happy 18th birthday, my love! Today marks a special milestone in your life, and I want to take this opportunity to express my heartfelt wishes for you.",
+      "Always know that you are loved and cherished, not just today but every day. May this year bring you endless joy, laughter, and unforgettable memories.",
+      "There is much more I want to say, but I will save it for when we are together. For now, just know that you mean the world to me.",
+      "I love you more than words can express, and I am grateful for every moment we shared and will continue to share. Happy birthday, my love!"
+    ],
+    sign: "Your dearest, Ely"
+  },
+
+   garden: {
+    eyebrow: "Chapter five", header: "Our garden",
+    lilyImage: "",
+    photos: [
+      { src: "JANANA/IMG_0104.JPG", label: "Memory 1",  caption: "Spending time together" },
+      { src: "JANANA/IMG_2573.jpg", label: "Memory 2",  caption: "Bigbacking w/ you" },
+      { src: "JANANA/IMG_0740.JPG", label: "Memory 3",  caption: "to more vouchers!!!" },
+      { src: "JANANA/IMG_2568.jpg", label: "Memory 4",  caption: "Doing silly stuff" },
+      { src: "JANANA/IMG_2668.jpg", label: "Memory 5",  caption: "67 duo" },
+      { src: "JANANA/IMG_8613.jpg", label: "Memory 6",  caption: "First proper date" },
+      { src: "JANANA/IMG_8685.JPG", label: "Memory 7",  caption: "So much selfies" },
+      { src: "JANANA/IMG_7834.JPG", label: "Memory 8",  caption: "Going everywhere with you" },
+      { src: "JANANA/IMG_2295.jpg", label: "Memory 9",  caption: "So demure and professional" },
+      { src: "JANANA/IMG_2943.jpg", label: "Memory 10", caption: "Stay stylish and cool!" },
+      { src: "JANANA/IMG_3297.JPG", label: "Memory 11", caption: "Proud of each other" },
+      { src: "JANANA/IMG_4301.JPG", label: "Memory 12", caption: "Being ourselves!" },
+      { src: "JANANA/IMG_0885.jpg", label: "Memory 13", caption: "Admiring you" },
+      { src: "JANANA/IMG_2433.jpg", label: "Memory 14", caption: "Celebrating together" },
+      { src: "JANANA/IMG_4118.JPG", label: "Memory 15", caption: "Always missing each other" }
+    ]
+  },
+  finale: {
+    eyebrow: "one last thing",
+    big: "I love you",
+    line: "Happy 18th Birthday,",
+    name: "Jana",
+    sign: "Forever yours, Ely",
+    /* photos that flash softly in the background, any number */
+    photos: [
+      { src: "JANANA/IMG_0104.JPG", label: "Memory 1",  caption: "caption 1" },
+      { src: "JANANA/IMG_0795.jpg", label: "Memory 2",  caption: "caption 2" },
+      { src: "JANANA/IMG_0740.JPG", label: "Memory 3",  caption: "caption 3" },
+      { src: "JANANA/IMG_2568.jpg", label: "Memory 4",  caption: "caption 4" },
+      { src: "JANANA/IMG_2668.jpg", label: "Memory 5",  caption: "caption 5" },
+      { src: "JANANA/IMG_8613.jpg", label: "Memory 6",  caption: "caption 6" },
+      { src: "JANANA/IMG_8685.JPG", label: "Memory 7",  caption: "caption 7" },
+      { src: "JANANA/IMG_7834.JPG", label: "Memory 8",  caption: "caption 8" }
+    ]
+  }
+};
+/* ===================== end of the part you edit ===================== */
+
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SRC = {};
+
+/* ---------- media ---------- */
+const PLAY = '<span class="play"><svg viewBox="0 0 24 24"><path d="M6 4l14 8-14 8z"/></svg></span>';
+function media(key, src, label, kind = 'img', pick = false, cls = '', short = '') {
+  if (!(key in SRC)) SRC[key] = src || '';
+  return `<div class="media ${cls}" data-key="${key}" data-kind="${kind}" data-label="${esc(label)}" data-short="${esc(short)}"${pick ? ' data-pickable="1"' : ''}></div>`;
+}
+function paint(el) {
+  const { key, kind, label, short } = el.dataset, src = SRC[key] || '';
+  el.textContent = '';
+  if (src) {
+    let m;
+    if (kind === 'video') { m = document.createElement('video'); m.controls = true; m.playsInline = true; m.preload = 'metadata'; m.src = src; }
+    else { m = new Image(); m.alt = label; m.decoding = 'async'; m.src = src; }
+    m.addEventListener('error', () => { console.warn('Could not load', src); SRC[key] = ''; $$(`.media[data-key="${key}"]`).forEach(paint); }, { once: true });
+    el.append(m);
+    return;
+  }
+  const compact = !!el.closest('.node'), pick = el.dataset.pickable;
+  const ph = document.createElement('div');
+  ph.className = 'ph' + (compact ? ' compact' : '');
+  if (pick) { ph.tabIndex = 0; ph.setAttribute('role', 'button'); ph.setAttribute('aria-label', label + '. Choose a file to preview here.'); }
+  ph.innerHTML = compact
+    ? `<svg><use href="#lily-mini"/></svg><b>${esc(short)}</b>`
+    : `${kind === 'video' ? PLAY : '<svg class="ico"><use href="#lily-mini"/></svg>'}<span>${kind === 'video' ? 'Video placeholder' : 'Photo placeholder'}</span><small>${esc(label)}</small>${pick ? '<em>tap to preview a file</em>' : ''}`;
+  el.append(ph);
+}
+const picker = $('#picker'); let pickKey = null;
+function startPick(m) { pickKey = m.dataset.key; picker.accept = m.dataset.kind === 'video' ? 'video/*' : 'image/*'; picker.value = ''; picker.click(); }
+document.addEventListener('click', e => { const m = e.target.closest?.('.ph') && e.target.closest('.media[data-pickable]'); if (m) startPick(m); });
+document.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.ph[role=button]')) { e.preventDefault(); startPick(e.target.closest('.media')); } });
+picker.addEventListener('change', () => {
+  const f = picker.files[0]; if (!f || !pickKey) return;
+  SRC[pickKey] = URL.createObjectURL(f);
+  $$(`.media[data-key="${pickKey}"]`).forEach(paint);
+});
+
+/* ---------- slide builders ---------- */
+const lilyUse = '<svg><use href="#lily-mini"/></svg>';
+const decos = list => `<div class="decos" aria-hidden="true">${list.map(([s, pos, dur]) => `<svg class="deco" style="--s:${s}px;${pos};animation-duration:${dur}s"><use href="#lily-mini"/></svg>`).join('')}</div>`;
+
+function introSlide() {
+  const I = SITE.intro;
+  const letters = (t, off) => [...t].map((c, i) => `<span class="ltr" style="--i:${off + i}">${esc(c)}</span>`).join('');
+  const l1 = I.title[0], l2 = I.title[1];
+  const pol = (p, i, cls, r, d) => `<figure class="polaroid drop ${cls}" style="--r:${r}deg;--d:${d}s">${media('intro-' + i, p.src, p.label, 'img', true)}<figcaption>${esc(p.caption)}</figcaption></figure>`;
+  return `<section class="slide" data-name="intro" data-mood="soft" aria-label="Happy birthday">
+    ${decos([[300, 'top:-90px;left:-90px', 90], [260, 'bottom:-80px;right:-70px', 120]])}
+    <div class="inner">
+      <div class="big18" aria-hidden="true"><span>18</span></div>
+      <div class="intro">
+        ${pol(I.photos[0], 0, 'l', -7, 1.6)}
+        <div class="intro-text">
+          <h1 class="title" aria-label="${esc(l1 + ' ' + l2)}"><span class="ln" aria-hidden="true">${letters(l1, 0)}</span><span class="ln" aria-hidden="true">${letters(l2, l1.length)}</span></h1>
+          <p class="to rise" style="--d:1.5s">${esc(I.to)}</p>
+          <p class="name rise" style="--d:1.8s">${esc(I.name)}<svg class="ul" viewBox="0 0 300 18" preserveAspectRatio="none"><path pathLength="1" d="M5 11C60 2 120 16 180 7S270 10 295 5"/></svg></p>
+          <p class="sign rise" style="--d:2.6s">${esc(I.sign)}</p>
+        </div>
+        ${pol(I.photos[1], 1, 'r', 6, 1.9)}
+      </div>
+      <p class="hint intro-hint rise" style="--d:3.2s">You are on top of the world!</p>
+    </div>
+  </section>`;
+}
+
+function chapterSlide(c, n) {
+  const mood = ['soft', 'dusk', 'glow'][n] || 'soft';
+  const pairs = c.moments.map((m, i) => `
+    <div class="pair ${i % 2 ? 'flip' : ''}">
+      <figure class="polaroid drop" style="--r:${i % 2 ? 4 : -4}deg;--d:${.35 + i * .25}s">
+        ${media(`${c.id}-photo-${i + 1}`, m.src, m.label, 'img', true)}
+        <figcaption>${esc(m.caption)}</figcaption>
+      </figure>
+      <div class="note rise" style="--d:${.65 + i * .25}s"><svg class="pin"><use href="#lily-mini"/></svg><p>${esc(m.text)}</p></div>
+    </div>`).join('');
+  return `<section class="slide" data-name="${c.id}" data-mood="${mood}" aria-label="${esc(c.header)}">
+    ${decos([[220, n % 2 ? 'top:-70px;left:-60px' : 'top:-70px;right:-60px', 100 + n * 10]])}
+    <div class="inner chap">
+      <header class="head">
+        <p class="eyebrow rise" style="--d:.05s">${esc(c.eyebrow)}</p>
+        <h2 class="rise" style="--d:.15s">${esc(c.header)}</h2>
+        <p class="sub rise" style="--d:.25s">${esc(c.sub)}</p>
+        <div class="rule rise" style="--d:.3s">${lilyUse}</div>
+      </header>
+      <div class="mem">
+        <div class="pairs">${pairs}</div>
+        <aside class="vcard rise" style="--d:.9s">
+          <div class="vhead"><span class="tag">Video</span><h3>${esc(c.video.header)}</h3></div>
+          ${media(`${c.id}-video`, c.video.src, c.video.label, 'video', true, 'vmedia')}
+          <p class="vcap">${esc(c.video.caption)}</p>
+        </aside>
+      </div>
+    </div>
+  </section>`;
+}
+
+function letterSlide() {
+  const L = SITE.letter;
+  return `<section class="slide" data-name="letter" data-mood="soft" aria-label="${esc(L.header)}">
+    ${decos([[240, 'bottom:-80px;left:-70px', 110]])}
+    <div class="inner">
+      <header class="head">
+        <p class="eyebrow rise">${esc(L.eyebrow)}</p>
+        <h2 class="rise" style="--d:.1s">${esc(L.header)}</h2>
+        <p class="sub rise" style="--d:.2s">${esc(L.sub)}</p>
+        <div class="rule rise" style="--d:.25s">${lilyUse}</div>
+      </header>
+      <div class="env-wrap rise" style="--d:.4s">
+        <button class="env" id="env" type="button" aria-expanded="false" aria-label="Open the envelope">
+          <span class="back"></span>
+          <span class="paper">${esc(L.peek)}</span>
+          <svg class="front" viewBox="0 0 300 200" preserveAspectRatio="none" aria-hidden="true">
+            <polygon points="0,0 0,200 152,108" fill="#f6bfd2"/><polygon points="300,0 300,200 148,108" fill="#f6bfd2"/>
+            <polygon points="0,200 150,96 300,200" fill="#f0a1bf"/>
+          </svg>
+          <span class="flap"><svg viewBox="0 0 300 110" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,0 300,0 150,108" fill="#f9c9db" stroke="#eba0bb" stroke-width="1.5"/></svg></span>
+          <span class="seal"><svg><use href="#lily-mini"/></svg></span>
+        </button>
+      </div>
+      <p class="hint" id="envHint">tap the envelope</p>
+    </div>
+    <div class="overlay" id="sheetWrap" aria-hidden="true">
+      <button class="x" type="button" id="sheetX" aria-label="Fold the letter back">&times;</button>
+      <article class="sheet" role="dialog" aria-label="Letter">
+        <p class="greet">${esc(L.greeting)}</p>
+        ${L.paragraphs.map(p => `<p>${esc(p)}</p>`).join('')}
+        <p class="signoff">${esc(L.sign)}</p>
+      </article>
+    </div>
+  </section>`;
+}
+
+function gardenSlide() {
+  const G = SITE.garden;
+  return `<section class="slide" data-name="garden" data-mood="glow" aria-label="${esc(G.header)}">
+    <div class="inner gwrap">
+      <header class="head">
+        <p class="eyebrow rise">${esc(G.eyebrow)}</p>
+        <h2 class="rise" style="--d:.1s">${esc(G.header)}</h2>
+      </header>
+      <div class="garden land rise" id="garden" style="--d:.25s">
+        <svg class="branches" id="branches" aria-hidden="true"></svg>
+        <div class="rootglow" id="rootglow"></div>
+        <div id="nodes"></div>
+        <div class="lily${G.lilyImage ? ' png' : ''}" id="lily" role="button" tabindex="0" aria-label="Tap the lily to make it bloom">
+          <div class="lily-in" id="lilyIn"><span class="pulse"></span><div class="sway" id="sway"></div></div>
+        </div>
+      </div>
+      <div class="gfoot">
+        <p class="hint" id="gHint">tap the lily</p>
+        <button class="link" id="gReset" type="button" hidden>fold the lily back up</button>
+      </div>
+    </div>
+    <div class="overlay" id="lb" aria-hidden="true">
+      <button class="x" type="button" id="lbX" aria-label="Close" style="right:max(14px,calc(50% - 240px))">&times;</button>
+      <div class="lb-body" id="lbBody"></div>
+    </div>
+  </section>`;
+}
+
+function finaleSlide() {
+  const F = SITE.finale;
+  return `<section class="slide" data-name="finale" data-mood="finale" aria-label="I love you">
+    <div class="flash" id="flash" aria-hidden="true"></div>
+    <div class="inner finale">
+      <p class="eyebrow rise">${esc(F.eyebrow)}</p>
+      <h2 class="love rise" style="--d:.15s">${esc(F.big)}</h2>
+      <p class="hb rise" style="--d:.5s">${esc(F.line)} <b>${esc(F.name)}</b></p>
+      <p class="sign rise" style="--d:.9s">${esc(F.sign)}</p>
+      <button class="again rise" id="again" type="button" style="--d:1.3s">start over</button>
+    </div>
+  </section>`;
+}
+
+/* ---------- build the deck ---------- */
+const deck = $('#deck');
+deck.innerHTML = [introSlide(), ...SITE.chapters.map(chapterSlide), letterSlide(), gardenSlide(), finaleSlide()].join('');
+const slides = $$('.slide', deck);
+const N = slides.length;
+SITE.finale.photos.forEach((p, i) => { SRC['fin-' + i] = p.src || ''; });
+$$('.media', deck).forEach(paint);
+
+$('#top').innerHTML = slides.map((s, i) => `<button class="seg" type="button" role="tab" aria-label="Go to page ${i + 1}" data-i="${i}"><b><i></i></b></button>`).join('');
+const segs = $$('.seg');
+
+/* ---------- navigation ---------- */
+let cur = -1;
+function go(i, instant) {
+  i = clamp(i, 0, N - 1);
+  if (slides[i].dataset.name !== 'finale') slides[i].classList.add('in');   /* the finale starts when it has actually arrived (see setCur) */
+  deck.scrollTo({ left: i * deck.clientWidth, behavior: instant || reduce ? 'auto' : 'smooth' });
+  if (instant) setCur(i);
+}
+function setCur(i) {
+  if (i === cur) return;
+  cur = i;
+  segs.forEach((s, j) => { s.classList.toggle('done', j <= i); s.setAttribute('aria-selected', j === i); });
+  $('#count').textContent = `${i + 1} / ${N}`;
+  $('#prev').disabled = i === 0;
+  $('#next').setAttribute('aria-label', i === N - 1 ? 'Start over' : 'Next page');
+  $('#next svg').innerHTML = i === N - 1 ? '<path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/>' : '<path d="M9 5l7 7-7 7"/>';
+  const mood = slides[i].dataset.mood;
+  $$('.wash').forEach(w => w.classList.toggle('on', w.dataset.mood === mood));
+  if (slides[i].dataset.name === 'finale') { slides[i].classList.add('in'); startFlash(); petalBurst(); } else stopFlash();
+  try { history.replaceState(null, '', '#' + slides[i].dataset.name); } catch (e) { }
+}
+let tick = 0;
+deck.addEventListener('scroll', () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => setCur(clamp(Math.round(deck.scrollLeft / deck.clientWidth), 0, N - 1))); }, { passive: true });
+$('#prev').onclick = () => go(cur - 1);
+$('#next').onclick = () => (cur === N - 1 ? go(0, true) : go(cur + 1));
+segs.forEach(s => s.onclick = () => go(+s.dataset.i));
+addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') go(cur + 1);
+  else if (e.key === 'ArrowLeft') go(cur - 1);
+  else if (e.key === 'Escape') { closeLB(); closeSheet(); }
+});
+addEventListener('resize', () => { deck.scrollTo({ left: cur * deck.clientWidth, behavior: 'auto' }); buildGarden(); });
+
+if ('IntersectionObserver' in window) {
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.intersectionRatio >= .2) { if (e.target.dataset.name !== 'finale') e.target.classList.add('in'); }
+    else if (e.intersectionRatio === 0) e.target.classList.remove('in');
+  }), { root: deck, threshold: [0, .2] });
+  slides.forEach(s => io.observe(s));
+} else slides.forEach(s => s.classList.add('in'));
+
+/* ---------- envelope ---------- */
+const env = $('#env'), sheetWrap = $('#sheetWrap'); let sheetTimer = 0;
+function openSheet() { sheetWrap.classList.add('show'); sheetWrap.setAttribute('aria-hidden', 'false'); $('#sheetX').focus(); }
+function closeSheet() {
+  clearTimeout(sheetTimer);
+  if (!env.classList.contains('open')) return;
+  sheetWrap.classList.remove('show'); sheetWrap.setAttribute('aria-hidden', 'true');
+  setTimeout(() => { env.classList.remove('open'); env.setAttribute('aria-expanded', 'false'); $('#envHint').textContent = 'tap the envelope'; }, 350);
+}
+env.onclick = () => {
+  if (env.classList.contains('open')) { openSheet(); return; }
+  env.classList.add('open'); env.setAttribute('aria-expanded', 'true');
+  $('#envHint').textContent = 'tap to read it again';
+  sheetTimer = setTimeout(openSheet, reduce ? 0 : 1900);
+};
+$('#sheetX').onclick = closeSheet;
+sheetWrap.addEventListener('click', e => { if (e.target === sheetWrap) closeSheet(); });
+
+/* ---------- lily garden ---------- */
+const G = SITE.garden, garden = $('#garden'), lilyEl = $('#lily'), lilyIn = $('#lilyIn'), sway = $('#sway');
+const A = G.lilyImage ? { cx: .5, cy: .5, r: .5 } : { cx: .5, cy: 170 / 420, r: 98 / 300 };
+lilyIn.style.transformOrigin = `${A.cx * 100}% ${A.cy * 100}%`;
+let gState = { blooming: false, bloomed: false }, LAY = null;
+
+function lilyMarkup() {
+  if (G.lilyImage) return `<img class="lily-png" src="${esc(G.lilyImage)}" alt="" id="lilyPng">`;
+  const spots = [[-6, -24], [6, -28], [-9, -40], [9, -42], [0, -34], [-4, -52], [5, -55]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('');
+  const petal = i => `<g class="pt" data-a="${i * 60}"><path d="M0 0C-17-20-22-62 0-98C22-62 17-20 0 0Z" fill="url(#gP)"/><path d="M0-8C0-34 0-62 0-86" stroke="#fff" stroke-opacity=".55" stroke-width="2.6" fill="none" stroke-linecap="round"/><g fill="#9d1f5a" fill-opacity=".75">${spots}</g></g>`;
+  const stam = [30, 90, 150, 210, 270, 330].map(a => `<g transform="rotate(${a})"><path d="M0 0L0-58" stroke="#e9a5be" stroke-width="3" stroke-linecap="round"/><ellipse cx="0" cy="-60" rx="4.5" ry="10" fill="#b8521f"/></g>`).join('');
+  return `<svg class="lily-svg" viewBox="0 0 300 420" aria-hidden="true">
+    <g class="stem">
+      <path d="M150 420C146 330 154 250 150 175" stroke="#5f9272" stroke-width="9" fill="none" stroke-linecap="round"/>
+      <path d="M149 372C102 362 70 322 50 282C98 286 138 320 149 372Z" fill="#7fb08e"/>
+      <path d="M151 330C198 322 230 286 250 248C202 250 162 282 151 330Z" fill="#6f9d7e"/>
+    </g>
+    <g transform="translate(150 170)">
+      ${[0, 2, 4, 1, 3, 5].map(petal).join('')}
+      <g id="stam">${stam}<path d="M0 0C8-20 14-44 10-66" stroke="#d98aa9" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="10" cy="-68" r="5" fill="#e8c46a"/></g>
+    </g>
+  </svg>`;
+}
+sway.innerHTML = lilyMarkup();
+
+const easeBack = t => { const c = 1.5; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+function setBloom(t) {
+  if (G.lilyImage) {
+    const img = $('#lilyPng'); const e = easeBack(clamp(t, 0, 1));
+    img.style.transform = `scale(${.45 + .55 * e}) rotate(${(1 - e) * -35}deg)`;
+    img.style.opacity = .55 + .45 * clamp(t * 2, 0, 1);
+    return;
+  }
+  $$('.pt', sway).forEach((g, i) => {
+    const a0 = +g.dataset.a, an = a0 > 180 ? a0 - 360 : a0;
+    const e = easeBack(clamp((t - i * .05) / .7, 0, 1));
+    const ang = an * .08 + (an - an * .08) * e;
+    g.setAttribute('transform', `rotate(${ang}) scale(${.5 + .5 * e} ${.62 + .38 * e})`);
+  });
+  const s = clamp((t - .4) / .6, 0, 1), st = $('#stam', sway);
+  st.setAttribute('transform', `scale(${.15 + .85 * (1 - Math.pow(1 - s, 3))})`);
+  st.style.opacity = s;
+}
+setBloom(0);
+
+function tween(ms, fn, done) {
+  const t0 = performance.now();
+  (function f(now) { const t = clamp((now - t0) / ms, 0, 1); fn(t); t < 1 ? requestAnimationFrame(f) : done && done(); })(t0);
+}
+
+function layoutFor(land) {
+  if (land) {
+    const L1 = [20, 50, 80].map(x => ({ x, y: 44, r: 7 }));
+    const L2 = [9, 27, 41, 59, 73, 91].map((x, i) => ({ x, y: 26, r: 6, p: L1[i >> 1] }));
+    const L3 = [8, 25, 43, 57, 75, 92].map((x, i) => ({ x, y: 10, r: 5, p: L2[i] }));
+    return { land, w: 100, h: 70, bw: .45, root: { x: 50, y: 62, r: 6.5 }, levels: [L1, L2, L3] };
+  }
+  const L1 = [12, 35, 58].map(x => ({ x, y: 62, r: 8 }));
+  const L2 = [0, 1, 2, 3, 4, 5].map(i => ({ x: 8 + i * 11.2, y: i % 2 ? 35 : 44, r: 5.5, p: L1[i >> 1] }));
+  const L3 = L2.map((q, i) => ({ x: q.x, y: i % 2 ? 17 : 28, r: 4.5, p: q }));
+  return { land, w: 70, h: 90, bw: .6, root: { x: 35, y: 80, r: 6 }, levels: [L1, L2, L3] };
+}
+
+function buildGarden() {
+  const land = matchMedia('(min-aspect-ratio: 1/1)').matches;
+  if (LAY && LAY.land === land) { if (gState.bloomed) placeLily(false); return; }
+  LAY = layoutFor(land);
+  garden.classList.toggle('land', land); garden.classList.toggle('port', !land);
+  const { w, h, root } = LAY, pc = (v, d) => (v / d * 100) + '%';
+  const rg = $('#rootglow'); rg.style.left = pc(root.x, w); rg.style.top = pc(root.y, h); rg.style.width = pc(root.r * 4.4, w); rg.style.height = pc(root.r * 4.4, h) ;
+  rg.style.aspectRatio = '1'; rg.style.height = 'auto';
+  const svg = $('#branches'); svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.style.setProperty('--bw', LAY.bw);
+  let paths = '', nodes = '', n = 0;
+  const lvlDelay = [.9, 1.7, 2.5];
+  LAY.levels.forEach((lv, li) => lv.forEach((q, i) => {
+    const p = q.p || root, y0 = p.y - p.r, y1 = q.y + q.r, my = (y0 + y1) / 2;
+    const d = (lvlDelay[li] + i * .08).toFixed(2);
+    paths += `<path class="branch" pathLength="1" style="--d:${d}s;stroke-width:${LAY.bw}" d="M${p.x} ${y0}C${p.x} ${my} ${q.x} ${my} ${q.x} ${y1}"/>`;
+    const ph = G.photos[n] || { src: '', label: 'Memory ' + (n + 1), caption: '' };
+    q.i = n;
+    nodes += `<button class="node" type="button" data-i="${n}" aria-label="Open memory ${n + 1}" style="left:${pc(q.x, w)};top:${pc(q.y, h)};width:${pc(q.r * 2, w)};--d:${(+d + .55).toFixed(2)}s">${media('garden-' + n, ph.src, ph.label || 'Memory ' + (n + 1), 'img', false, '', String(n + 1).padStart(2, '0'))}</button>`;
+    n++;
+  }));
+  svg.innerHTML = paths;
+  $('#nodes').innerHTML = nodes;
+  $$('#nodes .media').forEach(paint);
+  if (gState.bloomed) placeLily(false);
+}
+
+function placeLily(animate) {
+  const st = garden.getBoundingClientRect(), { w, h, root } = LAY;
+  lilyIn.style.transition = 'none'; lilyIn.style.transform = 'none';
+  const b = lilyIn.getBoundingClientRect();
+  const cx = b.left + b.width * A.cx, cy = b.top + b.height * A.cy, rad = b.width * A.r;
+  const tx = st.left + st.width * root.x / w, ty = st.top + st.height * root.y / h, tr = st.width * root.r / w;
+  const tf = `translate(${tx - cx}px,${ty - cy}px) scale(${tr / rad})`;
+  if (animate) { void lilyIn.offsetWidth; lilyIn.style.transition = 'transform 1.4s cubic-bezier(.6,0,.2,1)'; }
+  lilyIn.style.transform = tf;
+}
+
+function bloom() {
+  if (gState.blooming || gState.bloomed) return;
+  gState.blooming = true; lilyEl.classList.add('opening');
+  $('#gHint').style.visibility = 'hidden';
+  tween(reduce ? 1 : 1900, setBloom, () => {
+    gState.bloomed = true; garden.classList.add('bloomed');
+    placeLily(!reduce);
+    setTimeout(() => { garden.classList.add('settled'); $('#gHint').textContent = 'tap a circle to open the memory'; $('#gHint').style.visibility = 'visible'; $('#gReset').hidden = false; }, reduce ? 0 : 4300);
+  });
+}
+function resetGarden() {
+  gState = { blooming: false, bloomed: false };
+  garden.classList.remove('bloomed', 'settled'); lilyEl.classList.remove('opening');
+  lilyIn.style.transition = 'none'; lilyIn.style.transform = 'none';
+  setBloom(0);
+  $('#gHint').textContent = 'tap the lily'; $('#gHint').style.visibility = 'visible'; $('#gReset').hidden = true;
+}
+lilyEl.onclick = bloom;
+lilyEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bloom(); } });
+$('#gReset').onclick = resetGarden;
+buildGarden();
+
+/* lightbox */
+const lb = $('#lb');
+function openLB(i) {
+  const ph = G.photos[i] || { src: '', label: 'Memory ' + (i + 1), caption: '' };
+  $('#lbBody').innerHTML = `<figure class="polaroid big">${media('garden-' + i, ph.src, ph.label || 'Memory ' + (i + 1), 'img', true)}<figcaption>${esc(ph.caption)}</figcaption></figure>`;
+  $$('#lbBody .media').forEach(paint);
+  lb.classList.add('show'); lb.setAttribute('aria-hidden', 'false'); $('#lbX').focus();
+}
+function closeLB() { lb.classList.remove('show'); lb.setAttribute('aria-hidden', 'true'); }
+$('#nodes').addEventListener('click', e => { const b = e.target.closest('.node'); if (b) openLB(+b.dataset.i); });
+$('#lbX').onclick = closeLB;
+lb.addEventListener('click', e => { if (e.target === lb || e.target.id === 'lbBody') closeLB(); });
+
+/* ---------- finale: flashing photos ---------- */
+const flash = $('#flash');
+const TILE_COUNT = 12;    /* photo spots on the screen */
+const FLASH_DELAY = 900;  /* ms to wait after arriving, so the text lands first */
+const FLASH_EVERY = 550;  /* ms between one photo lighting up and the next */
+const FLASH_HOLD = 1700;  /* ms a photo stays lit (plus .5s fade in and out from the CSS) */
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* Every spot gets its own picture once, here, and keeps it. Flashing only fades spots in and out,
+   so no picture is loaded or decoded at the moment it flashes (that was the late, jumpy timing). */
+const finPhotos = SITE.finale.photos, finN = Math.max(finPhotos.length, 1);
+flash.innerHTML = Array.from({ length: TILE_COUNT }, (_, i) => {
+  const k = i % finN, p = finPhotos[k] || {};
+  return `<div class="tile${reduce ? ' on' : ''}" data-p="${k}">${media('fin-' + k, p.src || '', p.label || 'Photo of us', 'img')}</div>`;
+}).join('');
+$$('.media', flash).forEach(paint);
+
+let flashTimer = 0, bag = [];
+function flashOnce() {
+  const tiles = $$('.tile', flash);
+  const lit = new Set(tiles.filter(t => t.classList.contains('on')).map(t => t.dataset.p));
+  if (!bag.length) bag = shuffle(tiles.slice());          /* every spot flashes once before any repeats */
+  const at = bag.findIndex(t => !t.classList.contains('on') && !lit.has(t.dataset.p));  /* never the same picture twice at once */
+  if (at < 0) return;                                      /* nothing free right now, try again next beat */
+  const el = bag.splice(at, 1)[0];
+  el.classList.add('on');
+  clearTimeout(el._off);
+  el._off = setTimeout(() => el.classList.remove('on'), FLASH_HOLD);
+}
+function startFlash() {
+  if (reduce || flashTimer) return;
+  shuffle($$('.tile', flash)).forEach(t => flash.appendChild(t));   /* pictures land in new places on every visit */
+  bag = [];
+  const loop = () => { flashOnce(); flashTimer = setTimeout(loop, FLASH_EVERY); };
+  flashTimer = setTimeout(loop, FLASH_DELAY);
+}
+function stopFlash() {
+  clearTimeout(flashTimer); flashTimer = 0;
+  if (reduce) return;
+  $$('.tile', flash).forEach(t => { clearTimeout(t._off); t.classList.remove('on'); });
+}
+$('#again').onclick = () => go(0, true);
+
+/* ---------- falling petals (canvas) ---------- */
+const petalBurst = (function () {
+  const cv = $('#petals'), ctx = cv.getContext('2d'), P = [];
+  const cols = ['rgba(244,143,177,.55)', 'rgba(249,185,208,.65)', 'rgba(240,98,146,.4)', 'rgba(255,214,228,.75)'];
+  let W = 0, H = 0;
+  function size() { const D = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D; ctx.setTransform(D, 0, 0, D, 0, 0); }
+  const mk = top => ({ x: Math.random() * W, y: top ? -20 : Math.random() * H, s: 7 + Math.random() * 10, vy: .3 + Math.random() * .7, vx: -.2 + Math.random() * .5, a: Math.random() * 6.28, va: (Math.random() - .5) * .03, f: Math.random() * 6.28, c: cols[Math.random() * cols.length | 0], life: -1 });
+  function draw(p) {
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.scale(1, .55 + .45 * Math.abs(Math.sin(p.f)));
+    ctx.fillStyle = p.c; ctx.beginPath(); ctx.moveTo(0, -p.s);
+    ctx.bezierCurveTo(p.s * .9, -p.s * .6, p.s * .7, p.s * .6, 0, p.s); ctx.bezierCurveTo(-p.s * .7, p.s * .6, -p.s * .9, -p.s * .6, 0, -p.s);
+    ctx.fill(); ctx.restore();
+  }
+  size(); addEventListener('resize', size);
+  const count = () => Math.round(clamp(W / 45, 14, 34));
+  for (let i = 0; i < count(); i++) P.push(mk(false));
+  function frame() {
+    ctx.clearRect(0, 0, W, H);
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i];
+      if (p.life >= 0) { p.vx *= .97; p.vy = p.vy * .97 + .09; if (--p.life <= 0) { P.splice(i, 1); continue; } }
+      p.y += p.vy; p.x += p.vx + (p.life < 0 ? Math.sin(p.f) * .3 : 0); p.a += p.va; p.f += .03;
+      if (p.life < 0 && p.y > H + 20) Object.assign(p, mk(true));
+      draw(p);
+    }
+    requestAnimationFrame(frame);
+  }
+  if (reduce) { P.forEach(draw); return () => { }; }
+  requestAnimationFrame(frame);
+  return function burst() {
+    for (let i = 0; i < 70; i++) {
+      const p = mk(false), ang = Math.random() * 6.28, sp = 3 + Math.random() * 8;
+      Object.assign(p, { x: W / 2, y: H * .42, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 3, life: 150 + Math.random() * 80, va: (Math.random() - .5) * .2 });
+      P.push(p);
+    }
+  };
+})();
+
+/* ---------- background music ---------- */
+const bgm = $('#bgm'), musicBtn = $('#music');
+const ICON_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const ICON_ERR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M18 8.5v4.5M18 16.5v.5"/></svg>';
+const ICON_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9.5l5 5M22 9.5l-5 5"/></svg>';
+let musicOn = true;    /* does she want music? the button flips this */
+let musicFailed = false;   /* true when the music file could not be loaded */
+let ducked = false;    /* true while a video is playing, so the two sounds never fight */
+bgm.volume = .6;
+
+function syncMusicBtn() {
+  if (musicFailed) { musicBtn.innerHTML = ICON_ERR; musicBtn.setAttribute('aria-label', 'The music file could not be loaded. Tap to see why.'); return; }
+  musicBtn.innerHTML = bgm.paused ? ICON_OFF : ICON_ON;
+  musicBtn.setAttribute('aria-label', bgm.paused ? 'Turn the music on' : 'Turn the music off');
+}
+function tryPlay() {
+  if (!musicOn || musicFailed || ducked || document.hidden || !bgm.getAttribute('src')) return Promise.resolve();
+  return bgm.play().catch(() => { });   /* the browser may refuse until the first tap; that is handled below */
+}
+if (SITE.music) bgm.src = SITE.music; else musicBtn.hidden = true;
+bgm.addEventListener('error', () => {   /* keep the button visible (red) so the problem can be seen, instead of hiding it */
+  musicFailed = true; musicBtn.classList.add('bad'); syncMusicBtn();
+  console.warn('Could not load music', SITE.music);
+});
+function explainMusicError() {
+  const f = '"' + SITE.music + '"';
+  fetch(SITE.music, { method: 'HEAD' })
+    .then(r => alert(r.ok
+      ? 'The file ' + f + ' exists, but this browser cannot play it. Please export it again as a normal .mp3.'
+      : 'The file ' + f + ' was not found. Check its exact name (including .mp3) and that it is inside the JANANA folder.'))
+    .catch(() => alert('The music file ' + f + ' could not be loaded. Check its exact name (including .mp3) and that it is inside the JANANA folder.'));
+}
+['play', 'pause'].forEach(ev => bgm.addEventListener(ev, syncMusicBtn));
+syncMusicBtn();
+
+/* Browsers block sound until the visitor does something. So: try now, and if blocked,
+   start on the very first tap, click or key press anywhere on the page. */
+tryPlay();
+const unlockEvents = ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'];   /* phones only count a finished tap (touchend / click) */
+function unlock(e) {
+  if (e.target.closest && e.target.closest('#music')) return;   /* the music button handles itself */
+  tryPlay().then(() => { if (!bgm.paused) unlockEvents.forEach(ev => removeEventListener(ev, unlock, true)); });
+}
+unlockEvents.forEach(ev => addEventListener(ev, unlock, true));
+
+$('#next').addEventListener('click', () => tryPlay());   /* the next arrow starts the music (unless she switched it off) */
+musicBtn.onclick = () => {
+  if (musicFailed) { explainMusicError(); return; }
+  if (bgm.paused) { musicOn = true; ducked = false; tryPlay(); }
+  else { musicOn = false; bgm.pause(); }
+};
+/* pause the music while a video plays, bring it back after */
+document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO') { ducked = true; bgm.pause(); } }, true);
+const unduck = e => { if (e.target.tagName === 'VIDEO') { ducked = false; tryPlay(); } };
+document.addEventListener('pause', unduck, true);
+document.addEventListener('ended', unduck, true);
+/* silence when the tab is hidden */
+document.addEventListener('visibilitychange', () => { if (document.hidden) bgm.pause(); else tryPlay(); });
+
+/* ---------- start ---------- */
+const startName = (location.hash || '').slice(1), startIdx = slides.findIndex(s => s.dataset.name === startName);
+go(startIdx > 0 ? startIdx : 0, true);
+slides[Math.max(startIdx, 0)].classList.add('in');
+</script>
+</body>
+</html>
